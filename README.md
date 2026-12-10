@@ -66,6 +66,7 @@ The bundled plugins live in [`plugins/`](plugins/). CI bundles them with esbuild
 
 | Plugin | What it does |
 |---|---|
+| [`attachment-warnings`](plugins/attachment-warnings) | Warns under messages with files whose names hide a program, a double extension or invisible characters |
 | [`bigger-stream-preview`](plugins/bigger-stream-preview) | Opens the preview of someone's stream full size from the menu on them (Desktop) |
 | [`clear-urls`](plugins/clear-urls) | Removes tracking parameters from links you send and receive |
 | [`dearrow`](plugins/dearrow) | Replaces YouTube titles and thumbnails in embeds using DeArrow |
@@ -76,21 +77,27 @@ The bundled plugins live in [`plugins/`](plugins/). CI bundles them with esbuild
 | [`message-logger`](https://github.com/sunbird-tools/plugins/tree/main/message-logger) | Keeps deleted messages and edit history |
 | [`no-reply-mention`](plugins/no-reply-mention) | Stops your replies from pinging the person you reply to |
 | [`quick-delete`](plugins/quick-delete) | Adds a message action that deletes your message without asking to confirm |
+| [`quick-mention`](plugins/quick-mention) | Adds a message action that mentions the message's author in the message box |
+| [`scam-link-detector`](plugins/scam-link-detector) | Warns under messages that link to known scam sites, from the Discord AntiScam list |
 | [`send-timestamps`](plugins/send-timestamps) | Turns a time you send in backticks into a Discord timestamp |
 | [`silent-message-toggle`](plugins/silent-message-toggle) | Sends messages without notifying anyone, always or when they start with a prefix |
 | [`silent-typing`](plugins/silent-typing) | Prevents Discord from sending typing indicators |
 | [`spoiler-mode`](plugins/spoiler-mode) | Adds a toggle to automatically spoiler everything you send |
 | [`text-replace`](plugins/text-replace) | Rewrites your outgoing messages by find and replace rules |
 | [`translate`](plugins/translate) | Translates messages from the message menu, or every message in selected channels, using Kagi or Google |
+| [`unindent`](plugins/unindent) | Trims the indentation code blocks share, in what you send and what you receive |
 | [`unsuppress-embeds`](plugins/unsuppress-embeds) | Suppresses or unsuppresses embeds on messages from the message menu |
 | [`view-raw`](plugins/view-raw) | Opens a message's raw text and JSON in a viewer |
+| [`zero-width-sanitizer`](plugins/zero-width-sanitizer) | Removes invisible zero width characters from messages you send, so they can't carry a fingerprint |
 
 **People and servers**
 
 | Plugin | What it does |
 |---|---|
+| [`friend-invites`](plugins/friend-invites) | Creates, lists and revokes friend invite links with `/friend-invites` |
 | [`global-badges`](plugins/global-badges) | Shows user badges from other Discord client mods on profiles |
 | [`member-count`](plugins/member-count) | Shows how many members a server has, and how many are online, in its tooltip in the server list (Desktop) |
+| [`pause-invites-forever`](plugins/pause-invites-forever) | Pauses a server's invites until you resume them, from the menu on the server (Desktop) |
 | [`permissions-viewer`](https://github.com/sunbird-tools/plugins/tree/main/permissions-viewer) | Shows someone's roles and permissions on a server and in a channel |
 | [`platform-indicators`](https://github.com/sunbird-tools/plugins/tree/main/platform-indicators) | Shows which devices people are online from: desktop, mobile, web or console |
 | [`questify`](plugins/questify) | Notifies you of new and finished quests, and hides the ones you don't want |
@@ -99,6 +106,7 @@ The bundled plugins live in [`plugins/`](plugins/). CI bundles them with esbuild
 | [`server-list-indicators`](plugins/server-list-indicators) | Shows online friend and server counts under Home in the desktop server list |
 | [`session-notifier`](plugins/session-notifier) | Notifies you when your account signs in on a new device |
 | [`show-timeout-duration`](plugins/show-timeout-duration) | Shows remaining timeout duration beside usernames |
+| [`silent-call`](plugins/silent-call) | Starts DM and group calls without ringing everyone, while rings you aim at someone still go through |
 | [`view-icons`](plugins/view-icons) | Lets you copy and save avatars opened in the media viewer (Desktop) |
 | [`voice-indicator`](plugins/voice-indicator) | Shows a speaker icon next to the name of anyone in a voice channel you can see |
 

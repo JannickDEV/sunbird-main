@@ -36,6 +36,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902"
 
 [[package]]
+name = "attachment-warnings"
+version = "1.0.0"
+dependencies = [
+ "sunbird-sdk",
+]
+
+[[package]]
 name = "base64"
 version = "0.23.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -160,6 +167,13 @@ checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
 [[package]]
 name = "font-changer"
 version = "0.2.0"
+dependencies = [
+ "sunbird-sdk",
+]
+
+[[package]]
+name = "friend-invites"
+version = "1.0.0"
 dependencies = [
  "sunbird-sdk",
 ]
@@ -389,6 +403,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "pause-invites-forever"
+version = "1.0.0"
+dependencies = [
+ "sunbird-sdk",
+]
+
+[[package]]
 name = "prettyplease"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -422,6 +443,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "quick-mention"
+version = "1.0.0"
+dependencies = [
+ "sunbird-sdk",
+]
+
+[[package]]
 name = "quote"
 version = "1.0.47"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -439,6 +467,13 @@ dependencies = [
 
 [[package]]
 name = "reverse-image-search"
+version = "1.0.0"
+dependencies = [
+ "sunbird-sdk",
+]
+
+[[package]]
+name = "scam-link-detector"
 version = "1.0.0"
 dependencies = [
  "sunbird-sdk",
@@ -537,6 +572,13 @@ dependencies = [
 [[package]]
 name = "show-timeout-duration"
 version = "0.2.0"
+dependencies = [
+ "sunbird-sdk",
+]
+
+[[package]]
+name = "silent-call"
+version = "1.0.0"
 dependencies = [
  "sunbird-sdk",
 ]
@@ -643,6 +685,13 @@ name = "unicode-ident"
 version = "1.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
+
+[[package]]
+name = "unindent"
+version = "1.0.0"
+dependencies = [
+ "sunbird-sdk",
+]
 
 [[package]]
 name = "unsuppress-embeds"
@@ -803,6 +852,13 @@ dependencies = [
  "serde_json",
  "unicode-ident",
  "wasmparser",
+]
+
+[[package]]
+name = "zero-width-sanitizer"
+version = "1.0.0"
+dependencies = [
+ "sunbird-sdk",
 ]
 
 [[package]]

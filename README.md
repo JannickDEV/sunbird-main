@@ -97,7 +97,7 @@ The bundled plugins live in [`plugins/`](plugins/). CI bundles them with esbuild
 | [`friend-invites`](plugins/friend-invites) | Creates, lists and revokes friend invite links with `/friend-invites` |
 | [`global-badges`](plugins/global-badges) | Shows user badges from other Discord client mods on profiles |
 | [`member-count`](plugins/member-count) | Shows how many members a server has, and how many are online, in its tooltip in the server list (Desktop) |
-| [`pause-invites-forever`](plugins/pause-invites-forever) | Pauses a server's invites until you resume them, from the menu on the server (Desktop) |
+| [`pause-invites-forever`](plugins/pause-invites-forever) | Pauses a Community server's invites until you resume them, from the menu on the server (Desktop) |
 | [`permissions-viewer`](https://github.com/sunbird-tools/plugins/tree/main/permissions-viewer) | Shows someone's roles and permissions on a server and in a channel |
 | [`platform-indicators`](https://github.com/sunbird-tools/plugins/tree/main/platform-indicators) | Shows which devices people are online from: desktop, mobile, web or console |
 | [`questify`](plugins/questify) | Notifies you of new and finished quests, and hides the ones you don't want |

@@ -16,8 +16,18 @@ use sunbird::plugin::{
       WriteMethod,
       send,
    },
+   host::{
+      defer,
+      now,
+   },
    json::Value,
    types::Place,
+   ui::{
+      Choice,
+      choose,
+      copy,
+      toast,
+   },
 };
 
 thread_local! {
@@ -44,24 +54,59 @@ fn unix(iso: &str) -> Option<i64> {
    Some(days * 86_400 + number(11..13)? * 3600 + number(14..16)? * 60 + number(17..19)?)
 }
 
-fn describe(invite: &Value) -> Option<String> {
-   let code = invite.get("code")?.text()?;
-   let number = |key: &str| {
-      invite
-         .get(key)
-         .and_then(|value| value.integer())
-         .unwrap_or(0)
+/// How far off `at` is from `now`, both in unix seconds, like `in 7 days`.
+fn until(at: i64, now: i64) -> String {
+   let minutes = (at - now + 30).div_euclid(60);
+   let (count, unit) = match minutes {
+      ..1 => return "now".to_owned(),
+      1..60 => (minutes, "minute"),
+      60..1440 => ((minutes + 30) / 60, "hour"),
+      _ => ((minutes + 720) / 1440, "day"),
    };
-   let expires = invite
-      .get("expires_at")
-      .and_then(|at| at.text())
-      .and_then(|at| unix(&at))
-      .map_or_else(|| "never".to_owned(), |at| format!("<t:{at}:R>"));
-   Some(format!(
-      "discord.gg/{code} · Expires {expires} · Used {} of {}",
-      number("uses"),
-      number("max_uses")
-   ))
+   format!("in {count} {unit}{}", if count == 1 { "" } else { "s" })
+}
+
+struct Invite {
+   code:     String,
+   /// Unix seconds, or none for an invite that never expires.
+   expires:  Option<i64>,
+   uses:     i64,
+   max_uses: i64,
+}
+
+impl Invite {
+   fn read(invite: &Value) -> Option<Self> {
+      let number = |key: &str| {
+         invite
+            .get(key)
+            .and_then(|value| value.integer())
+            .unwrap_or(0)
+      };
+      Some(Self {
+         code:     invite.get("code")?.text()?,
+         expires:  invite
+            .get("expires_at")
+            .and_then(|at| at.text())
+            .and_then(|at| unix(&at)),
+         uses:     number("uses"),
+         max_uses: number("max_uses"),
+      })
+   }
+
+   fn describe(&self) -> String {
+      let seconds = i64::try_from(now() / 1000).unwrap_or(i64::MAX);
+      let expires = self
+         .expires
+         .map_or_else(|| "never".to_owned(), |at| until(at, seconds));
+      format!(
+         "discord.gg/{} · Expires {expires} · Used {} of {}",
+         self.code, self.uses, self.max_uses
+      )
+   }
+
+   fn copy(&self) {
+      copy(&format!("https://discord.gg/{}", self.code));
+   }
 }
 
 async fn create() -> Result<String, String> {
@@ -75,29 +120,47 @@ async fn create() -> Result<String, String> {
    if !(200..300).contains(&response.status) {
       return Err(format!("Discord returned HTTP {}", response.status));
    }
-   Value::parse(&response.body)
+   let invite = Value::parse(&response.body)
       .as_ref()
-      .and_then(describe)
-      .ok_or_else(|| "Discord sent an invite this plugin can't read".to_owned())
+      .and_then(Invite::read)
+      .ok_or_else(|| "Discord sent an invite this plugin can't read".to_owned())?;
+   invite.copy();
+   Ok(format!("Copied {}", invite.describe()))
 }
 
-async fn list() -> Result<String, String> {
+/// Lists the invites until the user picks one to copy or closes the list.
+async fn list() -> Result<(), String> {
    let response = get(PATH.to_owned())
       .await
       .map_err(|err| format!("{err:?}"))?;
    if response.status != 200 {
       return Err(format!("Discord returned HTTP {}", response.status));
    }
-   let lines: Vec<String> = Value::parse(&response.body)
+   let invites: Vec<Invite> = Value::parse(&response.body)
       .map_or_default(|list| list.items())
       .iter()
-      .filter_map(describe)
+      .filter_map(Invite::read)
       .collect();
-   Ok(if lines.is_empty() {
-      "You have no active friend invites.".to_owned()
-   } else {
-      lines.join("\n")
-   })
+   if invites.is_empty() {
+      toast("You have no active friend invites.");
+      return Ok(());
+   }
+   let rows = invites
+      .iter()
+      .map(|invite| {
+         Choice {
+            label:  invite.describe(),
+            icon:   None,
+            danger: false,
+         }
+      })
+      .collect();
+   let picked = choose(Some("Pick a friend invite to copy".to_owned()), None, rows).await;
+   if let Some(invite) = picked.and_then(|row| invites.get(usize::try_from(row).ok()?)) {
+      invite.copy();
+      toast(&format!("Copied discord.gg/{}", invite.code));
+   }
+   Ok(())
 }
 
 async fn revoke() -> Result<String, String> {
@@ -113,6 +176,10 @@ async fn revoke() -> Result<String, String> {
    } else {
       Err(format!("Discord returned HTTP {}", response.status))
    }
+}
+
+fn failed(err: &str) -> String {
+   format!("Couldn't do that: {err}")
 }
 
 fn leaf(name: &str, description: &str) -> Branch {
@@ -134,8 +201,8 @@ struct FriendInvites;
 impl Plugin for FriendInvites {
    async fn init() -> Result<(), String> {
       let shape = CommandShape::Subcommands(vec![
-         leaf("create", "Creates a friend invite link"),
-         leaf("list", "Lists your active friend invites"),
+         leaf("create", "Creates a friend invite link and copies it"),
+         leaf("list", "Lists your active friend invites, to copy one"),
          leaf("revoke", "Revokes all your friend invites"),
       ]);
       let command = declare_command(
@@ -153,10 +220,21 @@ impl Plugin for FriendInvites {
    async fn invoked(_tag: u32, invocation: Invocation, _place: Place) -> Outcome {
       let result = match invocation.path.first().map(String::as_str) {
          Some("create") => create().await,
-         Some("list") => list().await,
+         // The host drops a command's reply after 10 seconds, and the list
+         // waits for the user.
+         Some("list") => {
+            defer(0, 0);
+            return Outcome::None;
+         },
          Some("revoke") => revoke().await,
          _ => Err("Pick create, list or revoke".to_owned()),
       };
-      Outcome::Reply(result.unwrap_or_else(|err| format!("Couldn't do that: {err}")))
+      Outcome::Reply(result.unwrap_or_else(|err| failed(&err)))
+   }
+
+   async fn deferred(_tag: u32, _id: u64) {
+      if let Err(err) = list().await {
+         toast(&failed(&err));
+      }
    }
 }

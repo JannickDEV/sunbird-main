@@ -4,7 +4,10 @@ use std::{
 };
 
 use sunbird::plugin::{
-   discord::get,
+   discord::{
+      RequestError,
+      get,
+   },
    discord_write::{
       Write,
       WriteMethod,
@@ -15,6 +18,10 @@ use sunbird::plugin::{
       Payload,
       Subscription,
       subscribe,
+   },
+   host::{
+      defer,
+      sleep,
    },
    json::Value,
    log::{
@@ -40,10 +47,13 @@ enum Hook {
 }
 
 const FEATURE: &str = "INVITES_DISABLED";
+/// How long to wait before asking again while Discord is still signing in.
+const RETRY_MS: u32 = 2000;
 
 #[derive(Default)]
 struct State {
-   /// Servers whose invites are paused, as their last create or update said.
+   /// Servers whose invites are paused, as the server list said at load and
+   /// their updates said since.
    paused: HashSet<u64>,
 }
 
@@ -76,6 +86,25 @@ fn remember(guild: &Value) {
    });
 }
 
+/// Reads every server's state, since no event brings it to a plugin that loads
+/// after Discord connected.
+async fn refresh() -> Result<(), String> {
+   let response = loop {
+      match get("/users/@me/guilds".to_owned()).await {
+         Err(RequestError::NoSessionYet) => sleep(RETRY_MS).await,
+         result => break result.map_err(|err| format!("{err:?}"))?,
+      }
+   };
+   if response.status != 200 {
+      return Err(format!("Discord returned HTTP {}", response.status));
+   }
+   let guilds = Value::parse(&response.body)
+      .ok_or_else(|| "the server list is not JSON".to_owned())?
+      .items();
+   guilds.iter().for_each(remember);
+   Ok(())
+}
+
 async fn set_paused(guild: u64, pause: bool) -> Result<(), String> {
    let path = format!("/guilds/{guild}");
    let response = get(path.clone()).await.map_err(|err| format!("{err:?}"))?;
@@ -88,6 +117,14 @@ async fn set_paused(guild: u64, pause: bool) -> Result<(), String> {
       .ok_or_else(|| "Discord sent a server this plugin can't read".to_owned())?;
    features.retain(|feature| feature != FEATURE);
    if pause {
+      // Discord answers 403 Missing Access without it, even to the owner.
+      if !features.iter().any(|feature| feature == "COMMUNITY") {
+         return Err(
+            "Discord only lets Community servers pause them until resumed. Other servers can \
+             pause them for up to 24 hours in Server Settings > Invites"
+               .to_owned(),
+         );
+      }
       features.push(FEATURE.to_owned());
    }
    let response = send(Write {
@@ -112,7 +149,7 @@ struct PauseInvitesForever;
 #[sunbird_sdk::plugin(
    tags: Hook,
    grants: [gateway, discord_write],
-   description: "Pauses a server's invites until you resume them, from the menu on the server (Desktop)",
+   description: "Pauses a Community server's invites until you resume them, from the menu on the server (Desktop)",
    version: "1.0.0",
    author: "Dolfies, amia, JannickDEV",
    platform: "desktop",
@@ -158,7 +195,14 @@ impl Plugin for PauseInvitesForever {
          .map_err(|err| err.name())?,
       ];
       HELD.set(Some((held, rows)));
+      defer(Hook::Guild.into(), 0);
       Ok(())
+   }
+
+   async fn deferred(_tag: Hook, _id: u64) {
+      if let Err(err) = refresh().await {
+         write(Level::Warn, &format!("pause-invites-forever: {err}"));
+      }
    }
 
    async fn gateway_event(_tag: Hook, payload: &Payload) {
